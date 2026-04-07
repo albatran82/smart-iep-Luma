@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart IEP & Prep v58.0 - اعداد المعلمة لمى البطران </title>
+    <style>
+        :root { --primary: #003366; --accent: #10b981; --word: #2b5797; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); padding: 20px; direction: rtl; text-align: right; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 30px; border-radius: 15px; border-top: 12px solid var(--primary); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .academic-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 3px solid var(--primary); padding-bottom: 15px; }
+        .academic-header .side { font-size: 14px; font-weight: bold; color: #333; line-height: 1.6; }
+        .academic-header .center { text-align: center; }
+        .academic-header .center h1 { color: var(--primary); margin: 0; font-size: 26px; }
+        .mode-selector { display: flex; gap: 15px; margin-bottom: 30px; justify-content: center; }
+        .btn-mode { padding: 12px 30px; cursor: pointer; border: 2px solid var(--primary); border-radius: 50px; font-weight: bold; transition: 0.3s; }
+        .btn-mode.active { background: var(--primary); color: white; }
+        .input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .full { grid-column: span 3; }
+        label { font-weight: bold; font-size: 13px; color: var(--primary); margin-bottom: 5px; display: block; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        #outputArea { margin-top: 40px; display: none; padding: 25px; background: white; border: 1px solid #ddd; }
+        .main-btn { width: 100%; padding: 20px; background: var(--primary); color: white; border: none; margin-top: 25px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .export-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-export { flex: 1; padding: 15px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="academic-header">
+        <div class="side">دولة الامارات العربية المتحدة  <br> وزارة التربية والتعليم  </div>
+        <div class="center">
+            <h1>نظام التخطيط  التربوي الذكي  </h1>
+            <p>اعداد معلمة التربية الخاصة لمى البطران </p>
+        </div>
+        <div class="side" style="text-align: left;">قسم التعليم الدامج <br>الشارقة  </div>
+    </div>
+
+    <input type="password" id="apiKey" style="margin-bottom:20px; width:100%; padding:12px; background:#fff3cd; border:1px solid #ffeeba; border-radius:8px;" placeholder="أدخل مفتاح Gemini API هنا...">
+
+    <div class="mode-selector">
+        <div class="btn-mode active" id="btnPrep" onclick="setMode('prep')">📝 نموذج التحضير</div>
+        <div class="btn-mode" id="btnPlan" onclick="setMode('plan')">🎯 الخطة التعليمية الفردية</div>
+    </div>
+
+    <div class="input-grid">
+        <div class="form-group"><label>اسم المدرسة</label><input type="text" id="school"></div>
+        <div class="form-group"><label>اسم المعلم/ة</label><input type="text" id="teacher"></div>
+        <div class="form-group"><label>اسم الطالب/ة</label><input type="text" id="student"></div>
+        <div class="form-group"><label>تاريخ البداية</label><input type="date" id="startDate"></div>
+        <div class="form-group"><label>تاريخ النهاية</label><input type="date" id="endDate"></div>
+        <div class="form-group"><label>الصف</label><input type="text" id="grade"></div>
+        <div class="form-group full"><label>فئة التصنيف</label><input type="text" id="category"></div>
+        
+        <div id="planOnlyFields" class="full" style="display:none">
+            <div class="input-grid">
+                <div class="form-group"><label>نقاط الضعف</label><textarea id="weaknesses" rows="2"></textarea></div>
+                <div class="form-group"><label>نقاط القوة</label><textarea id="strengths" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <div class="form-group full"><label>نوع التعزيز المستخدم</label><input type="text" id="reinforcement"></div>
+        <div class="form-group full"><label>الهدف / المهارة </label><input type="text" id="skill"></div>
+        <div class="form-group full"><label>الملاحظات السلوكية</label><textarea id="obs" rows="2"></textarea></div>
+        <div class="form-group full"><label>إرفاق ملف (دراسة حالة/ التقارير الخاصة بالطالب/ة)</label><input type="file"></div>
+    </div>
+
+    <button class="main-btn" onclick="generate()">توليد الوثيقة بالذكاء الاصطناعي ⚡</button>
+
+    <div id="outputArea">
+        <div id="contentToPrint"></div>
+        <div class="export-buttons">
+            <button class="btn-export" style="background:var(--accent);" onclick="isolatedPrint()">تصدير PDF نظيف 📄</button>
+            <button class="btn-export" style="background:var(--word);" onclick="exportWord()">تصدير Word 🟦</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'prep';
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('btnPrep').className = mode === 'prep' ? 'btn-mode active' : 'btn-mode';
+        document.getElementById('btnPlan').className = mode === 'plan' ? 'btn-mode active' : 'btn-mode';
+        document.getElementById('planOnlyFields').style.display = mode === 'plan' ? 'block' : 'none';
+    }
+
+    async function generate() {
+        const key = document.getElementById('apiKey').value.trim();
+        if(!key) return alert("يرجى إدخال المفتاح!");
+        const btn = document.querySelector('.main-btn');
+        btn.innerText = "جاري التوليد بدقة... ⏳";
+
+        const h = `المدرسة: ${document.getElementById('school').value} | المعلمة: ${document.getElementById('teacher').value} | الطالب: ${document.getElementById('student').value} | الصف: ${document.getElementById('grade').value} | الفئة: ${document.getElementById('category').value} | الفترة: ${document.getElementById('startDate').value} إلى ${document.getElementById('endDate').value}`;
+
+        let prompt = "";
+        if (currentMode === 'prep') {
+            prompt = `أنت خبير تربوي دقيق. ولد جدول HTML لنموذج تحضير حصة واحد فقط.
+            البيانات الأساسية: ${h}.
+            الهدف المستهدف حصرياً: ${document.getElementById('skill').value}.
+            التعزيز: ${document.getElementById('reinforcement').value}.
+            
+            شروط التوليد الصارمة:
+            1. يجب أن يكون محتوى "مخطط سير الحصة" والوسائل والتقييم مرتبطاً حصرياً بـ (${document.getElementById('skill').value}). ممنوع نهائياً التحدث عن مواضيع أخرى كالألوان إذا لم تكن هي الهدف.
+            2. ولد هدفاً قصيراً واحداً فقط في الجدول.
+            3. في الرأس: اذكر بيانات الطالب والمدرسة فقط. ممنوع إظهار نقاط الضعف أو الهدف العام في الرأس.
+            4. أضف بند "التعزيز المستخدم" في نهاية التقرير.
+            5. صياغة الهدف تبدأ بـ "أن" وتنتهي بـ "بنسبة نجاح 80%".
+            6. المخرجات HTML فقط.`;
+        } else {
+            prompt = `أنت خبير تربوي. ولد جدول HTML للخطة التعليمية الفردية.
+            البيانات: ${h}. نقاط الضعف: ${document.getElementById('weaknesses').value}. نقاط القوة: ${document.getElementById('strengths').value}. الهدف العام: ${document.getElementById('skill').value}.
+            
+            شروط الخطة:
+            1. الرأس: اذكر نقاط الضعف أولاً ثم نقاط القوة أسفلها مباشرة.
+            2. صياغة الهدف طويل المدى تبدأ بـ "أن" وتنتهي بـ "80%".
+            3. ممنوع كتابة "خطة التدخل".
+            4. جدول الأهداف يحتوي على (الهدف، الوسائل، التعزيز، التقييم).
+            5. المخرجات HTML فقط.`;
+        }
+
+        try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+                method: "POST", headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const data = await resp.json();
+            let res = data.candidates[0].content.parts[0].text.replace(/```html/g, "").replace(/```/g, "");
+            document.getElementById('contentToPrint').innerHTML = res;
+            document.getElementById('outputArea').style.display = 'block';
+        } catch (e) { alert("خطأ في الاتصال."); }
+        finally { btn.innerText = "توليد الوثيقة بالذكاء الاصطناعي ⚡"; }
+    }
+
+    function isolatedPrint() {
+        const content = document.getElementById('contentToPrint').innerHTML;
+        const pw = window.open('', '_blank');
+        pw.document.write('<html dir="rtl"><head><style>body{font-family:sans-serif;padding:20px;} table{width:100%;border-collapse:collapse;} th,td{border:1px solid black;padding:10px;text-align:right;}</style></head><body>');
+        pw.document.write(content);
+        pw.document.write('</body></html>');
+        pw.document.close();
+        setTimeout(() => { pw.print(); pw.close(); }, 500);
+    }
+
+    function exportWord() {
+        const content = document.getElementById('contentToPrint').innerHTML;
+        const blob = new Blob(['\ufeff', content], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = 'الوثيقة.doc'; a.click();
+    }
+</script>
+</body>
+</html>
